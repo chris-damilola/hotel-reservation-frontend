@@ -210,6 +210,7 @@ td small { display: block; margin-top: 4px; color: #8a9088; font-size: .68rem; }
 .table-actions { text-align: right; white-space: nowrap; }
 .table-empty { padding: 23px; margin: 0; text-align: center; font-size: .82rem; }
 .table-select { padding: 8px 10px; border: 1px solid #e2e4dd; border-radius: 7px; color: #48534a; background: white; font-size: .72rem; }
+.table-select:disabled { color: #7d857d; background: #f2f3ef; cursor: not-allowed; opacity: .8; }
 .user-table-person { display: flex; align-items: center; gap: 10px; }
 .manager-action-cell { white-space: nowrap; }
 
