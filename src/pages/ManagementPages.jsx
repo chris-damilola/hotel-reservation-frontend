@@ -69,6 +69,7 @@ export function DashboardPage() {
 
 function HotelForm({ hotel, token, onClose, onSaved }) {
   const [form, setForm] = useState({ name: hotel?.name || "", description: hotel?.description || "", address: hotel?.address || "", city: hotel?.city || "", state: hotel?.state || "", country: hotel?.country || "", starRating: hotel?.starRating || 3, contactEmail: hotel?.contactEmail || "", contactPhone: hotel?.contactPhone || "", amenities: (hotel?.amenities || []).join(", ") });
+  const [imagesToKeep, setImagesToKeep] = useState(hotel?.images || []);
   const [files, setFiles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -76,21 +77,21 @@ function HotelForm({ hotel, token, onClose, onSaved }) {
     event.preventDefault(); setSaving(true); setError("");
     const values = { ...form, amenities: form.amenities.split(",").map((item) => item.trim()).filter(Boolean) };
     try {
-      if (hotel) await api(`/hotels/${hotel.id}`, { method: "PATCH", token, body: toFormData(values, files) });
+      if (hotel) await api(`/hotels/${hotel.id}`, { method: "PATCH", token, body: toFormData({ ...values, imagesToKeep }, files) });
       else await api("/hotels", { method: "POST", token, body: toFormData(values, files) });
       onSaved(); onClose();
     } catch (requestError) { setError(requestError.message); }
     finally { setSaving(false); }
   }
   return <Modal title={hotel ? "Edit hotel details" : "Add a new hotel"} onClose={onClose} wide><form className="form-stack" onSubmit={submit}>
-    {hotel?.images?.length > 0 && <div className="existing-images">{hotel.images.map((image, index) => <img src={image} alt={`Current hotel ${index + 1}`} key={image} />)}<span>Existing images stay in place. Add up to {Math.max(0, 5 - hotel.images.length)} more.</span></div>}
+    {hotel?.images?.length > 0 && <div className="existing-images">{imagesToKeep.map((image, index) => <div className="existing-image" key={`${image}-${index}`}><img src={image} alt={`Current hotel ${index + 1}`} /><button className="existing-image-remove" type="button" aria-label={`Remove hotel photo ${index + 1}`} onClick={() => setImagesToKeep((current) => current.filter((_, imageIndex) => imageIndex !== index))}><X size={14} /></button></div>)}<span>{imagesToKeep.length} existing photos kept · {5 - imagesToKeep.length} photo slots available.</span></div>}
     <div className="form-grid"><label className="field"><span>Hotel name</span><input minLength={2} required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label><label className="field"><span>Star rating</span><select value={form.starRating} onChange={(event) => setForm({ ...form, starRating: event.target.value })}>{[1, 2, 3, 4, 5].map((rating) => <option key={rating}>{rating}</option>)}</select></label></div>
     <label className="field"><span>Description</span><textarea rows="3" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="What makes this stay special?" /></label>
     <label className="field"><span>Street address</span><input minLength={5} required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} /></label>
     <div className="form-grid form-grid-three"><label className="field"><span>City</span><input minLength={2} required value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} /></label><label className="field"><span>State / region</span><input value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} /></label><label className="field"><span>Country</span><input minLength={2} required value={form.country} onChange={(event) => setForm({ ...form, country: event.target.value })} /></label></div>
     <div className="form-grid"><label className="field"><span>Contact email</span><input type="email" value={form.contactEmail} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} /></label><label className="field"><span>Contact phone</span><input value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} /></label></div>
     <label className="field"><span>Amenities <small>Separate with commas</small></span><input value={form.amenities} onChange={(event) => setForm({ ...form, amenities: event.target.value })} placeholder="WiFi, Pool, Restaurant" /></label>
-    <label className="field"><span>Photos <small>JPEG, PNG or WEBP · max 5 MB each</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files || []).slice(0, hotel ? Math.max(0, 5 - (hotel.images?.length || 0)) : 5))} /><small>{files.length} selected · up to 5 photos per hotel</small></label>
+    <label className="field"><span>Photos <small>JPEG, PNG or WEBP · max 5 MB each</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={imagesToKeep.length >= 5} onChange={(event) => setFiles(Array.from(event.target.files || []).slice(0, Math.max(0, 5 - imagesToKeep.length)))} /><small>{files.length} selected · {5 - imagesToKeep.length} photo slots available</small></label>
     <ErrorMessage error={error} /><div className="modal-actions"><button type="button" className="button button-outline" onClick={onClose}>Cancel</button><button className="button button-dark" disabled={saving}>{saving ? "Saving..." : hotel ? "Save hotel" : "Create hotel"}</button></div>
   </form></Modal>;
 }
@@ -136,6 +137,7 @@ export function ManageHotelsPage() {
 
 function RoomForm({ hotelId, room, token, onClose, onSaved }) {
   const [form, setForm] = useState({ roomNumber: room?.roomNumber || "", roomType: room?.roomType || "", description: room?.description || "", pricePerNight: room?.pricePerNight || "", capacity: room?.capacity || 2, status: room?.status || "AVAILABLE", amenities: (room?.amenities || []).join(", ") });
+  const [imagesToKeep, setImagesToKeep] = useState(room?.images || []);
   const [files, setFiles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -143,7 +145,7 @@ function RoomForm({ hotelId, room, token, onClose, onSaved }) {
     event.preventDefault(); setSaving(true); setError("");
     const values = { ...form, pricePerNight: Number(form.pricePerNight), capacity: Number(form.capacity), amenities: form.amenities.split(",").map((item) => item.trim()).filter(Boolean) };
     try {
-      if (room) await api(`/hotels/${hotelId}/rooms/${room.id}`, { method: "PATCH", token, body: toFormData(values, files) });
+      if (room) await api(`/hotels/${hotelId}/rooms/${room.id}`, { method: "PATCH", token, body: toFormData({ ...values, imagesToKeep }, files) });
       else await api(`/hotels/${hotelId}/rooms`, { method: "POST", token, body: toFormData(values, files) });
       onSaved(); onClose();
     } catch (requestError) { setError(requestError.message); }
@@ -155,8 +157,8 @@ function RoomForm({ hotelId, room, token, onClose, onSaved }) {
     <div className="form-grid"><label className="field"><span>Price per night (NGN)</span><input type="number" min="1" step="0.01" required value={form.pricePerNight} onChange={(event) => setForm({ ...form, pricePerNight: event.target.value })} /></label><label className="field"><span>Guest capacity</span><input type="number" min="1" step="1" required value={form.capacity} onChange={(event) => setForm({ ...form, capacity: event.target.value })} /></label></div>
     {room && <label className="field"><span>Availability status</span><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>{ROOM_STATUSES.map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}</select></label>}
     <label className="field"><span>Amenities <small>Separate with commas</small></span><input value={form.amenities} onChange={(event) => setForm({ ...form, amenities: event.target.value })} placeholder="WiFi, Air conditioning, TV" /></label>
-    {room?.images?.length > 0 && <div className="existing-images">{room.images.map((image, index) => <img src={image} alt={`Current room ${index + 1}`} key={image} />)}<span>Existing photos cannot be removed here.</span></div>}
-    <label className="field"><span>Photos <small>JPEG, PNG or WEBP · max 5 MB each</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files || []).slice(0, room ? Math.max(0, 5 - (room.images?.length || 0)) : 5))} /><small>{files.length} selected · up to 5 photos per room</small></label>
+    {room?.images?.length > 0 && <div className="existing-images">{imagesToKeep.map((image, index) => <div className="existing-image" key={`${image}-${index}`}><img src={image} alt={`Current room ${index + 1}`} /><button className="existing-image-remove" type="button" aria-label={`Remove room photo ${index + 1}`} onClick={() => setImagesToKeep((current) => current.filter((_, imageIndex) => imageIndex !== index))}><X size={14} /></button></div>)}<span>{imagesToKeep.length} existing photos kept · {5 - imagesToKeep.length} photo slots available.</span></div>}
+    <label className="field"><span>Photos <small>JPEG, PNG or WEBP · max 5 MB each</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={imagesToKeep.length >= 5} onChange={(event) => setFiles(Array.from(event.target.files || []).slice(0, Math.max(0, 5 - imagesToKeep.length)))} /><small>{files.length} selected · {5 - imagesToKeep.length} photo slots available</small></label>
     <ErrorMessage error={error} /><div className="modal-actions"><button type="button" className="button button-outline" onClick={onClose}>Cancel</button><button className="button button-dark" disabled={saving}>{saving ? "Saving..." : room ? "Save changes" : "Create room"}</button></div>
   </form></Modal>;
 }

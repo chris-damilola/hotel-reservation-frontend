@@ -212,7 +212,7 @@ export function HotelDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedRoom, setSelectedRoom] = useState(null);
-  const [viewingRoomImage, setViewingRoomImage] = useState(null);
+  const [viewingImage, setViewingImage] = useState(null);
   const [selectedReview, setSelectedReview] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const mobileGalleryRef = useRef(null);
@@ -267,9 +267,11 @@ export function HotelDetailsPage() {
     <div className="detail-heading"><div><span className="eyebrow">{hotel.starRating || 3} STAR STAY · {hotel.country}</span><h1>{hotel.name}</h1><p className="detail-location"><MapPin size={16} />{[hotel.address, hotel.city, hotel.state, hotel.country].filter(Boolean).join(", ")}</p></div><div className="detail-rating">{hasGuestReviews ? <><strong>{averageRating.toFixed(1)}</strong><Stars rating={averageRating} /><span>{totalReviews} reviews</span></> : <><strong>—</strong><span>No guest reviews yet</span></>}</div></div>
     <div className="gallery">
       <div className="gallery-main">
-        <img className="gallery-desktop-image" src={images[activeImage] || hotelCover(hotel)} alt={hotel.name} />
+        <button className="gallery-image-button" type="button" aria-label={`Enlarge ${hotel.name} photo`} onClick={() => setViewingImage({ src: images[activeImage] || hotelCover(hotel), alt: `${hotel.name} photo` })}>
+          <img className="gallery-desktop-image" src={images[activeImage] || hotelCover(hotel)} alt="" />
+        </button>
         <div className="gallery-mobile-track" ref={mobileGalleryRef} role="region" aria-label={`${hotel.name} photos`} tabIndex={0} onScroll={updateActiveImage}>
-          {images.map((image, index) => <img className="gallery-mobile-slide" key={`${image}-${index}`} src={image} alt={`${hotel.name} view ${index + 1}`} />)}
+          {images.map((image, index) => <button className="gallery-mobile-slide" type="button" key={`${image}-${index}`} aria-label={`Enlarge ${hotel.name} view ${index + 1}`} onClick={() => setViewingImage({ src: image, alt: `${hotel.name} view ${index + 1}` })}><img src={image} alt="" /></button>)}
         </div>
         {images.length > 1 && <div className="gallery-mobile-controls">
           <button type="button" aria-label="Previous hotel image" disabled={activeImage === 0} onClick={() => moveGalleryImage(-1)}><ChevronLeft size={18} /></button>
@@ -284,7 +286,7 @@ export function HotelDetailsPage() {
         <div className="detail-copy"><span className="eyebrow">A LITTLE ABOUT THE PLACE</span><h2>Make yourself at home.</h2><p>{hotel.description || "A considered stay, made for slowing down and settling in."}</p>{hotel.amenities?.length > 0 && <div className="amenity-list">{hotel.amenities.map((amenity) => <span className="amenity-chip" key={amenity}><Check size={14} />{amenity}</span>)}</div>}</div>
         <div className="rooms-section"><div className="section-heading section-heading-compact"><div><span className="eyebrow">FIND YOUR FIT</span><h2>Rooms & suites</h2></div><span className="listing-count">{rooms.length} available</span></div>
           {rooms.length ? <div className="room-list">{rooms.map((room) => <article className="room-card" key={room.id}>
-            <div className="room-card-image">{room.images?.[0] ? <button className="room-card-image-button" type="button" aria-label={`Enlarge ${room.roomType} room photo`} onClick={() => setViewingRoomImage({ src: room.images[0], alt: `${hotel.name} ${room.roomType} room` })}><img src={room.images[0]} alt="" /><span className="room-image-expand"><Expand size={16} /></span></button> : <div className="room-image-placeholder"><BedDouble size={25} /></div>}</div>
+            <div className="room-card-image">{room.images?.[0] ? <button className="room-card-image-button" type="button" aria-label={`Enlarge ${room.roomType} room photo`} onClick={() => setViewingImage({ src: room.images[0], alt: `${hotel.name} ${room.roomType} room` })}><img src={room.images[0]} alt="" /><span className="room-image-expand"><Expand size={16} /></span></button> : <div className="room-image-placeholder"><BedDouble size={25} /></div>}</div>
             <div className="room-card-info"><div className="room-card-top"><div><span className="eyebrow">ROOM {room.roomNumber}</span><h3>{room.roomType}</h3></div><StatusBadge status={room.status} /></div><p>{room.description || `${room.capacity} guest${room.capacity === 1 ? "" : "s"} · ${room.amenities?.slice(0, 3).join(" · ") || "A comfortable stay"}`}</p><div className="room-card-bottom"><strong>{formatMoney(room.pricePerNight)} <small>/ night</small></strong><button className="button button-dark button-small" onClick={() => setSelectedRoom(room)}>Choose room <ArrowRight size={15} /></button></div></div>
           </article>)}</div> : <EmptyState title="No rooms currently available">Check back later for availability at this stay.</EmptyState>}
         </div>
@@ -297,7 +299,7 @@ export function HotelDetailsPage() {
     </div>
     {selectedRoom && <BookingDialog hotel={hotel} room={selectedRoom} onClose={() => setSelectedRoom(null)} />}
     {selectedReview && <ReviewDetailsDialog reviewId={selectedReview} onClose={() => setSelectedReview(null)} />}
-    {viewingRoomImage && <Modal title="Room photo" onClose={() => setViewingRoomImage(null)} wide><img className="room-image-preview" src={viewingRoomImage.src} alt={viewingRoomImage.alt} /></Modal>}
+    {viewingImage && <Modal title="Photo preview" onClose={() => setViewingImage(null)} wide><img className="photo-preview" src={viewingImage.src} alt={viewingImage.alt} /></Modal>}
   </div>;
 }
 
